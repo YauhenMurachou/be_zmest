@@ -1,5 +1,7 @@
 # Quick Deployment Guide
 
+For production login, configure the TLS proxy and `TRUSTED_PROXY_ADDRESSES` before deploying. Point the browser directly at the HTTPS API URL. [Production authentication setup](./DEPLOYMENT.md#production-authentication)
+
 ## 🚀 Fastest Way: Railway (5 minutes)
 
 1. **Go to [railway.app](https://railway.app)** and sign up with GitHub

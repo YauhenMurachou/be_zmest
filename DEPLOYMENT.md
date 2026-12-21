@@ -2,6 +2,12 @@
 
 This guide covers deploying the backend API to free hosting platforms and connecting it with your frontend.
 
+## Production authentication
+
+Serve the login page and configure the client's API base URL with HTTPS from the first request. An HTTP redirect arrives after the client has sent the request body. Keep the application listener private behind the hosting provider's TLS proxy.
+
+Set `NODE_ENV=production` and `TRUSTED_PROXY_ADDRESSES` to the addresses or CIDRs of the proxies that connect directly to Express. The proxy must overwrite `X-Forwarded-Proto` with the original connection's scheme. For example, use `loopback` for a reverse proxy on the same host when only that proxy can reach the listener. With no trusted proxy configured, Express ignores forwarded protocol headers and requires a TLS socket for production auth requests. [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
+
 ## Free Hosting Options
 
 ### Option 1: Railway (Recommended - Easiest) 🚂

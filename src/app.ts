@@ -11,6 +11,9 @@ import { errorHandler } from './middleware/error.middleware';
 
 export const createApp = (): Express => {
   const app = express();
+  if (process.env.TRUSTED_PROXY_ADDRESSES) {
+    app.set('trust proxy', process.env.TRUSTED_PROXY_ADDRESSES);
+  }
 
   const corsOptions = {
     origin: process.env.FRONTEND_URL || '*',
@@ -21,6 +24,20 @@ export const createApp = (): Express => {
   };
 
   app.use(cors(corsOptions));
+  if (process.env.NODE_ENV === 'production') {
+    app.use('/api/auth', (request, response, next) => {
+      if (request.secure) {
+        next();
+        return;
+      }
+
+      response.status(403).json({
+        resultCode: 1,
+        messages: ['HTTPS is required for authentication'],
+        data: {},
+      });
+    });
+  }
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
