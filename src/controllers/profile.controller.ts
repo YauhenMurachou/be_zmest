@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { NextFunction, Response } from 'express';
 import { AuthenticatedRequest } from '../types/request.types';
 import {
   getProfileByUserId,
@@ -7,6 +7,7 @@ import {
   updateStatus,
 } from '../services/profile.service';
 import { ProfileUpdateInput } from '../types/profile.types';
+import { usernameSchema } from '../utils/validation.util';
 
 export const getProfile = async (
   request: AuthenticatedRequest,
@@ -88,6 +89,7 @@ export const updateStatusHandler = async (
 export const updateProfileHandler = async (
   request: AuthenticatedRequest,
   response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
     response.status(401).json({
@@ -100,7 +102,13 @@ export const updateProfileHandler = async (
 
   const input = request.body as ProfileUpdateInput;
 
-  await updateProfile(request.user.userId, input);
+  try {
+    usernameSchema.parse(input.fullName);
+    await updateProfile(request.user.userId, input);
+  } catch (error) {
+    next(error);
+    return;
+  }
 
   response.status(200).json({
     resultCode: 0,

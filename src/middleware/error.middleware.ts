@@ -1,11 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 
-type ErrorResponse = {
-  error: string;
-  details?: Record<string, string[]>;
-};
-
 export const errorHandler = (
   error: Error,
   _request: Request,
