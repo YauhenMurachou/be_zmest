@@ -1,0 +1,72 @@
+import { randomUUID } from 'node:crypto';
+import { pool } from '../database/connection';
+
+export type ChatMessage = {
+  id: number;
+  userId: number;
+  userName: string;
+  photo: string | null;
+  message: string;
+};
+
+export const chatHistoryLimit = 100;
+const tickets = new Map<string, number>();
+const subscribers = new Set<(message: ChatMessage) => void>();
+
+// A ticket grants read access only. The API bearer token stays on HTTP requests.
+export const issueChatTicket = (expiresAt: number): string => {
+  const ticket = randomUUID();
+  tickets.set(ticket, expiresAt);
+  setTimeout(() => tickets.delete(ticket), 30_000).unref();
+  return ticket;
+};
+
+export const consumeChatTicket = (ticket: string): number | undefined => {
+  const expiresAt = tickets.get(ticket);
+  tickets.delete(ticket);
+  return expiresAt;
+};
+
+export const subscribeToChat = (listener: (message: ChatMessage) => void) => {
+  subscribers.add(listener);
+  return () => subscribers.delete(listener);
+};
+
+const selectMessages = `
+  SELECT m.id, m.author_id AS "userId", u.username AS "userName",
+         p.photo_small_url AS photo, m.body AS message
+  FROM messages_to_show m
+  JOIN users u ON u.id = m.author_id
+  LEFT JOIN profiles p ON p.user_id = m.author_id
+  ORDER BY m.id
+`;
+
+export const getChatHistory = async (): Promise<ChatMessage[]> => {
+  const result = await pool.query<ChatMessage>(`
+    WITH messages_to_show AS (
+      SELECT id, author_id, body FROM chat_messages ORDER BY id DESC LIMIT $1
+    )
+    ${selectMessages}
+  `, [chatHistoryLimit]);
+  return result.rows;
+};
+
+export const postChatMessage = async (userId: number, body: string): Promise<ChatMessage> => {
+  const result = await pool.query<ChatMessage>(
+    `WITH messages_to_show AS (
+       INSERT INTO chat_messages (author_id, body) VALUES ($1, $2)
+       RETURNING id, author_id, body
+     )
+     ${selectMessages}`,
+    [userId, body],
+  );
+  const message = result.rows[0];
+  if (!message) {
+    throw new Error('Chat message was not saved');
+  }
+
+  for (const listener of subscribers) {
+    listener(message);
+  }
+  return message;
+};

@@ -76,7 +76,7 @@ This guide explains how to set up the database, run the application, and test th
    ```bash
    npm run migrate
    ```
-   This will create the `users` and `posts` tables.
+   This initializes the schema, including the general chat table.
 
 3. **Start the development server**:
    ```bash
@@ -85,6 +85,26 @@ This guide explains how to set up the database, run the application, and test th
    The server will start on `http://localhost:3000` (or the port specified in `.env`).
 
 ## Testing the API
+
+### General chat
+
+Run `npm test` for the HTTP and WebSocket regression tests. To check a running
+instance, sign in with two different test accounts in separate browser profiles
+and open Chat. An empty room should accept a first message. Both profiles
+should see it once, including after reload. Disconnect one client, send another
+message from the other account and reconnect. Verify that history is restored.
+
+- Authenticated `POST /api/chat/ticket` returns `data.ticket` for one subscription
+  within 30 seconds. Send just the ticket as the first text frame on
+  `ws://localhost:3000/api/chat` locally or `wss://<api-origin>/api/chat` in production.
+  Keep credentials and tickets out of URLs and logs.
+- The socket returns `{ "type": "history", "messages": [] }` with up to 100 entries,
+  followed by `{ "type": "message", "message": ... }` for each new entry.
+  Each entry has `id`, `userId`, `userName`, nullable `photo` and `message`.
+- Authenticated `POST /api/chat/messages` accepts `{ "message": "Hello" }`.
+  It returns 201 with `data.id` after saving. Blank messages and messages longer
+  than 2,000 characters after trimming return 400. Both POSTs require a session.
+  A missing or reused ticket closes the socket with code 1008.
 
 ### Using cURL
 
@@ -354,6 +374,22 @@ curl -X PUT http://localhost:3000/api/profile \
     "fullName": "John Doe"
   }'
 ```
+
+#### Update or remove a profile photo
+
+Use the signed-in user's token. Send one static JPEG, PNG or WebP of at most
+5 MiB and 32 megapixels in the multipart field `image`.
+
+```bash
+curl -X PUT http://localhost:3000/api/profile/photo -H "Authorization: Bearer $TOKEN" -F "image=@avatar.png"
+curl http://localhost:3000/api/profile/$USER_ID
+curl -X DELETE http://localhost:3000/api/profile/photo -H "Authorization: Bearer $TOKEN"
+```
+
+Check that the upload returns `data.photos.small` and `data.photos.large`
+and a fresh profile read returns the same images under `photos`. Deletion
+returns both values as `null`. Invalid images return 400 and files over the
+byte limit return 413. Neither should change the saved avatar.
 
 #### 17. Check Follow
 

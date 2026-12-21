@@ -8,6 +8,29 @@ Serve the login page and configure the client's API base URL with HTTPS from the
 
 Set `NODE_ENV=production` and `TRUSTED_PROXY_ADDRESSES` to the addresses or CIDRs of the proxies that connect directly to Express. The proxy must overwrite `X-Forwarded-Proto` with the original connection's scheme. For example, use `loopback` for a reverse proxy on the same host when only that proxy can reach the listener. With no trusted proxy configured, Express ignores forwarded protocol headers and requires a TLS socket for production auth requests. [Express proxy configuration](https://expressjs.com/en/guide/behind-proxies/)
 
+## Profile photos
+
+Use Node.js 20.9 or newer and install optional dependencies for the target
+platform so Sharp can load its native image processor. Allow 5 MiB plus
+multipart overhead through the reverse proxy. The API stores only 96 px
+and 384 px square WebP data URLs in the existing profile columns. The
+frontend needs to allow `data:` in its image policy if it uses a CSP.
+No writable upload directory or additional database migration is required.
+
+## General chat
+
+Run `npm run migrate` before starting the updated server. The migration adds
+`chat_messages` without modifying private dialogs. The room returns the
+latest 100 messages. Older rows stay in PostgreSQL.
+
+Use one API process for this deployment. One-time subscription tickets and
+live broadcasts are local to the process. Set `FRONTEND_URL` to the browser
+origin, such as `https://example.com`, without a path or trailing slash.
+Forward WebSocket upgrades for `/api/chat` to the same API listener as
+the HTTP requests. Terminate TLS at the trusted proxy described above,
+forward the original origin and set `X-Forwarded-Proto` to `https` for WSS.
+Allow idle connections for at least 60 seconds. The server pings every 25 seconds.
+
 ## Free Hosting Options
 
 ### Option 1: Railway (Recommended - Easiest) 🚂

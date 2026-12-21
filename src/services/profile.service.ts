@@ -164,3 +164,21 @@ export const updateStatus = async (
   );
 };
 
+export const updateProfilePhotos = async (
+  userId: number,
+  photos: Profile['photos'],
+): Promise<void> => {
+  const result = await pool.query(
+    `
+      INSERT INTO profiles (user_id, full_name, photo_small_url, photo_large_url)
+      SELECT id, username, $2, $3 FROM users WHERE id = $1
+      ON CONFLICT (user_id) DO UPDATE SET
+        photo_small_url = EXCLUDED.photo_small_url,
+        photo_large_url = EXCLUDED.photo_large_url
+    `,
+    [userId, photos.small, photos.large],
+  );
+  if (result.rowCount !== 1) {
+    throw new Error('User not found');
+  }
+};

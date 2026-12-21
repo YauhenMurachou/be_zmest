@@ -29,4 +29,6 @@ export const postUpdateSchema = z.object({
   message: 'At least one field (title or content) must be provided',
 });
 
-
+export const chatMessageSchema = z.object({
+  message: z.string().trim().min(1).max(2000).refine(value => !value.includes('\0')),
+});

@@ -43,6 +43,7 @@ export const verifyToken = (token: string): JwtPayload => {
   ) {
     return {
       userId: decoded.userId,
+      exp: decoded.exp,
       email: decoded.email,
     };
   }
