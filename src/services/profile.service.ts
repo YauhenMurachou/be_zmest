@@ -80,11 +80,17 @@ export const updateProfile = async (
     ...input.contacts,
   };
 
-  await pool.query(
+  const result = await pool.query(
     `
+      WITH updated_user AS (
+        UPDATE users
+        SET username = $6
+        WHERE id = $1
+        RETURNING id, username
+      )
       INSERT INTO profiles (user_id, about_me, contacts, looking_for_a_job,
                             looking_for_a_job_description, full_name)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      SELECT id, $2, $3, $4, $5, username FROM updated_user
       ON CONFLICT (user_id)
       DO UPDATE SET
         about_me = EXCLUDED.about_me,
@@ -102,6 +108,10 @@ export const updateProfile = async (
       input.fullName,
     ],
   );
+
+  if (result.rowCount === 0) {
+    throw new Error('User not found');
+  }
 };
 
 export const getStatusByUserId = async (userId: number): Promise<string> => {

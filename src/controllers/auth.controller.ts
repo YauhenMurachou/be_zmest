@@ -54,7 +54,7 @@ export const login = async (
 };
 
 export const logout = async (
-  request: AuthenticatedRequest,
+  _request: AuthenticatedRequest,
   response: Response
 ): Promise<void> => {
   response.status(200).json({
