@@ -6,6 +6,7 @@ import usersRoutes from './routes/users.routes';
 import profileRoutes from './routes/profile.routes';
 import followRoutes from './routes/follow.routes';
 import securityRoutes from './routes/security.routes';
+import chatRoutes from './routes/chat.routes';
 import dialogRoutes from './routes/dialog.routes';
 import { errorHandler } from './middleware/error.middleware';
 
@@ -25,7 +26,7 @@ export const createApp = (): Express => {
 
   app.use(cors(corsOptions));
   if (process.env.NODE_ENV === 'production') {
-    app.use('/api/auth', (request, response, next) => {
+    app.use(['/api/auth', '/api/chat'], (request, response, next) => {
       if (request.secure) {
         next();
         return;
@@ -47,6 +48,7 @@ export const createApp = (): Express => {
   app.use('/api/profile', profileRoutes);
   app.use('/api/follow', followRoutes);
   app.use('/api/security', securityRoutes);
+  app.use('/api/chat', chatRoutes);
   app.use('/api/dialogs', dialogRoutes);
   app.use('/api/posts', postRoutes);
 

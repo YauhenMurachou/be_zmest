@@ -4,9 +4,11 @@ import {
   getProfileByUserId,
   getStatusByUserId,
   updateProfile,
+  updateProfilePhotos,
   updateStatus,
 } from '../services/profile.service';
 import { ProfileUpdateInput } from '../types/profile.types';
+import { createAvatar } from '../utils/avatar.util';
 import { usernameSchema } from '../utils/validation.util';
 
 export const getProfile = async (
@@ -120,23 +122,30 @@ export const updateProfileHandler = async (
 export const updatePhotoHandler = async (
   request: AuthenticatedRequest,
   response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
-    response.status(401).json({
-      resultCode: 1,
-      messages: ['Unauthorized'],
-      data: {},
-    });
+    response.status(401).json({ resultCode: 1, messages: ['Unauthorized'], data: {} });
     return;
   }
 
-  // TODO: Implement real photo upload handling (multipart/form-data).
-  // For now, respond with success without storing the photo.
+  try {
+    const photos = request.method === 'DELETE'
+      ? { small: null, large: null }
+      : request.file && await createAvatar(request.file.buffer);
 
-  response.status(200).json({
-    resultCode: 0,
-    messages: [],
-    data: {},
-  });
+    if (!photos) {
+      response.status(400).json({
+        resultCode: 1,
+        messages: ['Provide one valid JPEG, PNG or WebP image up to 32 megapixels'],
+        data: {},
+      });
+      return;
+    }
+
+    await updateProfilePhotos(request.user.userId, photos);
+    response.status(200).json({ resultCode: 0, messages: [], data: { photos } });
+  } catch (error) {
+    next(error);
+  }
 };
-

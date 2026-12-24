@@ -1,4 +1,6 @@
 import dotenv from 'dotenv';
+import { createServer } from 'node:http';
+import { attachChatSocket } from './chat.socket';
 import { createApp } from './app';
 import { testConnection } from './database/connection';
 
@@ -13,7 +15,9 @@ const startServer = async (): Promise<void> => {
     console.log('Database connection established');
 
     const app = createApp();
-    app.listen(PORT, HOST, () => {
+    const server = createServer(app);
+    attachChatSocket(server, app);
+    server.listen(PORT, HOST, () => {
       console.log(`Server is running on ${HOST}:${PORT}`);
     });
   } catch (error) {

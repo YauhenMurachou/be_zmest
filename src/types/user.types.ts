@@ -38,6 +38,7 @@ export type UserLoginInput = {
 };
 
 export type JwtPayload = {
+  exp?: number;
   userId: number;
   email: string;
 };
