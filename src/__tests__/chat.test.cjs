@@ -138,3 +138,46 @@ test('production rejects insecure chat requests and upgrades from untrusted prox
     /Unexpected server response: 401/,
   );
 });
+
+test('tickets enforce the redemption deadline even before timer cleanup', t => {
+  const { issueChatTicket, consumeChatTicket } = require('../../dist/services/chat.service');
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const ticket = issueChatTicket(27, now + 60_000);
+  Date.now.mock.mockImplementation(() => now + 30_000);
+  assert.equal(consumeChatTicket(ticket), undefined);
+});
+
+test('chat budgets are independent per account and route', async t => {
+  const { post } = await startChat(t);
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  const body = { message: '  ' };
+  for (let i = 0; i < 12; i++) {
+    assert.equal((await post('messages', 41, body)).status, 400);
+  }
+  const limited = await post('messages', 41, body);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get('retry-after'), '10');
+  assert.equal((await post('messages', 42, body)).status, 400);
+  assert.equal((await post('ticket', 41)).status, 200);
+  Date.now.mock.mockImplementation(() => now + 10_001);
+  assert.equal((await post('messages', 41, body)).status, 400);
+});
+
+test('closing a subscribed client releases its account slot', { timeout: 5000 }, async t => {
+  t.mock.method(pool, 'query', async () => ({ rows: [] }));
+  const { connect, ticketFor } = await startChat(t);
+  const clients = [];
+  for (let i = 0; i < 5; i++) {
+    const client = await connect(await ticketFor(91));
+    assert.equal((await readFrame(client)).type, 'history');
+    clients.push(client);
+  }
+  const extra = await connect(await ticketFor(91));
+  assert.equal((await once(extra, 'close'))[0], 1008);
+  clients[0].close();
+  await once(clients[0], 'close');
+  const reopened = await connect(await ticketFor(91));
+  assert.equal((await readFrame(reopened)).type, 'history');
+});
