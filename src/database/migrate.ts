@@ -142,7 +142,6 @@ const createTables = async (): Promise<void> => {
     console.log('Database migration completed successfully');
   } catch (error) {
     await client.query('ROLLBACK');
-    console.error('Error during migration:', error);
     throw error;
   } finally {
     client.release();
@@ -154,7 +153,8 @@ const runMigration = async (): Promise<void> => {
     await createTables();
     process.exit(0);
   } catch (error) {
-    console.error('Migration failed:', error);
+    const code = error instanceof Error && 'code' in error ? error.code : 'unknown';
+    console.error('Migration failed', { code });
     process.exit(1);
   }
 };

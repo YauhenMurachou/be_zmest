@@ -12,12 +12,27 @@ import { errorHandler } from './middleware/error.middleware';
 
 export const createApp = (): Express => {
   const app = express();
+  const frontend = process.env.FRONTEND_URL;
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (!frontend || !frontend.startsWith('https://') || new URL(frontend).origin !== frontend)
+  ) {
+    throw new Error('Set FRONTEND_URL to the HTTPS origin of the frontend without a path');
+  }
+
   if (process.env.TRUSTED_PROXY_ADDRESSES) {
     app.set('trust proxy', process.env.TRUSTED_PROXY_ADDRESSES);
+  } else if (process.env.RENDER_FREE_PROXY === 'true') {
+    if (process.env.RENDER !== 'true' || process.env.RENDER_SERVICE_TYPE !== 'web') {
+      throw new Error('RENDER_FREE_PROXY requires a Render Free web service');
+    }
+    // Free web services only receive public traffic via Render's HTTPS ingress.
+    // Trust the direct hop only. Revisit this before enabling private networking.
+    app.set('trust proxy', 1);
   }
 
   const corsOptions = {
-    origin: process.env.FRONTEND_URL || '*',
+    origin: frontend || '*',
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
@@ -53,7 +68,10 @@ export const createApp = (): Express => {
   app.use('/api/posts', postRoutes);
 
   app.get('/health', (_request, response) => {
-    response.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+    response.set('Cache-Control', 'no-store').json({
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.use(errorHandler);

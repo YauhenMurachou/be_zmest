@@ -1,14 +1,23 @@
 services:
   - type: web
-    name: be-zmest-api
-    env: node
+    name: zmest-api
+    runtime: node
+    region: frankfurt
     plan: free
-    buildCommand: npm install && npm run build
-    startCommand: npm run migrate && npm start
+    branch: main
+    buildCommand: npm ci --include=dev --include=optional
+    startCommand: node dist/database/migrate.js && npm start
+    healthCheckPath: /health
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 10000
-    healthCheckPath: /health
-
+      - key: RENDER_FREE_PROXY
+        value: "true"
+      - key: FRONTEND_URL
+        value: https://yauhenmurachou.github.io
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

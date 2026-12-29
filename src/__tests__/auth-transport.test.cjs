@@ -5,6 +5,8 @@ const { test } = require('node:test');
 process.env.DATABASE_URL = 'postgresql://localhost/unused';
 process.env.JWT_SECRET = 'transport-test-only';
 process.env.NODE_ENV = 'production';
+process.env.FRONTEND_URL = 'https://frontend.example';
+process.env.RENDER_FREE_PROXY = 'false';
 const { createApp } = require('../../dist/app');
 
 test('production auth requires HTTPS before parsing credentials', async (t) => {

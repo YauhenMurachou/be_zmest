@@ -40,7 +40,10 @@ export const errorHandler = (
     return;
   }
 
-  if (error.message.includes('permission')) {
+  if (
+    error.message === 'You do not have permission to update this post' ||
+    error.message === 'You do not have permission to delete this post'
+  ) {
     response.status(403).json({
       resultCode: 1,
       messages: [error.message],
@@ -58,7 +61,7 @@ export const errorHandler = (
     return;
   }
 
-  console.error('Unhandled error:', error);
+  console.error('Request failed', { code: 'code' in error ? error.code : 'unknown' });
   response.status(500).json({
     resultCode: 1,
     messages: ['Internal server error'],

@@ -21,7 +21,8 @@ const startServer = async (): Promise<void> => {
       console.log(`Server is running on ${HOST}:${PORT}`);
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    const code = error instanceof Error && 'code' in error ? error.code : 'unknown';
+    console.error('Failed to start server', { code });
     process.exit(1);
   }
 };

@@ -172,18 +172,9 @@ src/
 
 ## Deployment
 
-This project can be deployed to free hosting platforms. See deployment guides:
-
-- **[QUICK_DEPLOY.md](./QUICK_DEPLOY.md)** - Quick start guide (5 minutes)
-- **[DEPLOYMENT.md](./DEPLOYMENT.md)** - Detailed deployment instructions
-
-### Recommended Free Platforms:
-- **Render** - Truly free, 750 hours/month, includes PostgreSQL
-- **Fly.io** - Always-on, no sleep, 3 free VMs
-- **Railway** - $5 free credit/month
-
-### Frontend Integration:
-Set `FRONTEND_URL` environment variable to your frontend domain for CORS configuration.
+Use the [Render and Neon quick start](./QUICK_DEPLOY.md) for Zmest on GitHub Pages.
+The [deployment guide](./DEPLOYMENT.md) covers HTTPS, environment variables,
+migrations, WebSockets and verification.
 
 ## Best Practices
 
