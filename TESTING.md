@@ -100,10 +100,15 @@ message from the other account and reconnect. Verify that history is restored.
   Keep credentials and tickets out of URLs and logs.
 - The socket returns `{ "type": "history", "messages": [] }` with up to 100 entries,
   followed by `{ "type": "message", "message": ... }` for each new entry.
-  Each entry has `id`, `userId`, `userName`, nullable `photo` and `message`.
+  Each entry has `id`, `userId`, `userName`, nullable `photo`, `message` and an ISO `createdAt` timestamp.
 - Authenticated `POST /api/chat/messages` accepts `{ "message": "Hello" }`.
   It returns 201 with `data.id` after saving. Blank messages and messages longer
   than 2,000 characters after trimming return 400. Both POSTs require a session.
+- The single API process allows five live subscriptions per account. In separate
+  ten-second windows, an account can request eight tickets and submit twelve
+  messages. Further requests return HTTP 429 with a `Retry-After` delay in seconds.
+- Hiding messages affects only the current browser session. The server retains
+  history for other people and for subsequent sessions.
   A missing or reused ticket closes the socket with code 1008.
 
 ### Using cURL

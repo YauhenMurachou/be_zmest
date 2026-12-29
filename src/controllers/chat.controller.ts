@@ -9,7 +9,7 @@ export const createChatTicket = (request: AuthenticatedRequest, response: Respon
     return;
   }
 
-  const ticket = issueChatTicket(request.user.exp * 1000);
+  const ticket = issueChatTicket(request.user.userId, request.user.exp * 1000);
   response.set('Cache-Control', 'no-store').json({ resultCode: 0, messages: [], data: { ticket } });
 };
 
