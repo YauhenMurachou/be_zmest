@@ -13,20 +13,15 @@ const defaultContacts: ProfileContacts = {
 };
 
 const mapRowToProfile = (row: Record<string, unknown>): Profile => {
-  const contactsValue = row.contacts ?? {};
-  const contactsObject =
-    typeof contactsValue === 'object' && contactsValue !== null ? contactsValue : {};
-
-  const contacts: ProfileContacts = {
-    facebook: (contactsObject as Record<string, unknown>).facebook as string | null ?? null,
-    github: (contactsObject as Record<string, unknown>).github as string | null ?? null,
-    instagram: (contactsObject as Record<string, unknown>).instagram as string | null ?? null,
-    mainLink: (contactsObject as Record<string, unknown>).mainLink as string | null ?? null,
-    twitter: (contactsObject as Record<string, unknown>).twitter as string | null ?? null,
-    vk: (contactsObject as Record<string, unknown>).vk as string | null ?? null,
-    website: (contactsObject as Record<string, unknown>).website as string | null ?? null,
-    youtube: (contactsObject as Record<string, unknown>).youtube as string | null ?? null,
-  };
+  // Older clients could save non-string values in the contacts JSON.
+  const contacts = { ...defaultContacts };
+  if (row.contacts && typeof row.contacts === 'object') {
+    for (const [key, value] of Object.entries(row.contacts)) {
+      if (Object.hasOwn(defaultContacts, key) && typeof value === 'string') {
+        Object.assign(contacts, { [key]: value });
+      }
+    }
+  }
 
   return {
     userId: Number(row.user_id),
@@ -132,26 +127,11 @@ export const getStatusByUserId = async (userId: number): Promise<string> => {
   return String(result.rows[0].status ?? '');
 };
 
-export const createDefaultProfile = async (
-  userId: number,
-  fullName: string,
-): Promise<void> => {
-  await pool.query(
-    `
-      INSERT INTO profiles (user_id, full_name)
-      VALUES ($1, $2)
-      ON CONFLICT (user_id)
-      DO NOTHING
-    `,
-    [userId, fullName],
-  );
-};
-
 export const updateStatus = async (
   userId: number,
   status: string,
 ): Promise<void> => {
-  await pool.query(
+  const result = await pool.query(
     `
       INSERT INTO profiles (user_id, status, full_name)
       SELECT $1, $2, u.username
@@ -162,6 +142,9 @@ export const updateStatus = async (
     `,
     [userId, status],
   );
+  if (result.rowCount !== 1) {
+    throw new Error('User not found');
+  }
 };
 
 export const updateProfilePhotos = async (

@@ -20,27 +20,6 @@ export type Message = {
   deletedByRecipient: boolean;
 };
 
-// Input types
-export type DialogStartInput = {
-  userId: number;
-};
-
-export type MessageSendInput = {
-  recipientId: number;
-  body: string;
-};
-
-export type MessageGetInput = {
-  recipientId: number;
-  page: number;
-  count: number;
-};
-
-export type MessagesNewInput = {
-  recipientId: number;
-  newerThen: Date;
-};
-
 // Response types
 export type DialogListItem = {
   id: number;
@@ -74,43 +53,6 @@ export type MessageViewedResponse = {
 export type NewMessagesCountItem = {
   userId: number;
   newMessages: number;
-};
-
-// API Response wrappers
-export type DialogResponse = {
-  items: DialogListItem[];
-  totalCount: number;
-};
-
-export type MessageResponse = {
-  items: MessageListItem[];
-  totalCount: number;
-};
-
-export type NewMessagesResponse = {
-  items: MessageListItem[];
-};
-
-export type NewMessagesCountResponse = {
-  items: NewMessagesCountItem[];
-};
-
-export type SingleMessageResponse = {
-  id: number;
-  body: string;
-  senderId: number;
-  recipientId: number;
-  addedAt: Date;
-  viewed: boolean;
-  spam: boolean;
-  deletedBySender: boolean;
-  deletedByRecipient: boolean;
-};
-
-export type OperationResponse = {
-  resultCode: number;
-  messages: string[];
-  data: Record<string, unknown>;
 };
 
 // Constants

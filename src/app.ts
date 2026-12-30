@@ -12,6 +12,12 @@ import { errorHandler } from './middleware/error.middleware';
 
 export const createApp = (): Express => {
   const app = express();
+  app.disable('x-powered-by');
+  app.use('/api', (_request, response, next) => {
+    response.set('X-Content-Type-Options', 'nosniff');
+    response.set('Cache-Control', 'no-store');
+    next();
+  });
   const frontend = process.env.FRONTEND_URL;
   if (
     process.env.NODE_ENV === 'production' &&
@@ -41,7 +47,7 @@ export const createApp = (): Express => {
 
   app.use(cors(corsOptions));
   if (process.env.NODE_ENV === 'production') {
-    app.use(['/api/auth', '/api/chat'], (request, response, next) => {
+    app.use('/api', (request, response, next) => {
       if (request.secure) {
         next();
         return;
@@ -55,7 +61,7 @@ export const createApp = (): Express => {
     });
   }
   app.use(express.json());
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.urlencoded({ extended: false }));
 
   // API endpoints
   app.use('/api/auth', authRoutes);

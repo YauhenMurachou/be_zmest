@@ -1,4 +1,5 @@
-import { Response } from 'express';
+import { NextFunction, Response } from 'express';
+import { isValidId } from '../utils/validation.util';
 import { AuthenticatedRequest } from '../types/request.types';
 import {
   createPost,
@@ -12,7 +13,8 @@ import { PostCreateInput, PostUpdateInput } from '../types/post.types';
 
 export const createPostHandler = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
     response.status(401).json({
@@ -43,12 +45,7 @@ export const createPostHandler = async (
       data: { post: postWithAuthor },
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to create post';
-    response.status(400).json({
-      resultCode: 1,
-      messages: [errorMessage],
-      data: {},
-    });
+    next(error);
   }
 };
 
@@ -58,7 +55,7 @@ export const getPostById = async (
 ): Promise<void> => {
   const postId = Number(request.params.id);
 
-  if (Number.isNaN(postId)) {
+  if (!isValidId(postId)) {
     response.status(400).json({
       resultCode: 1,
       messages: ['Invalid post ID'],
@@ -92,8 +89,8 @@ export const getAllPosts = async (
   const limit = request.query.limit ? Number(request.query.limit) : 50;
   const offset = request.query.offset ? Number(request.query.offset) : 0;
 
-  const validLimit = Number.isNaN(limit) || limit < 1 ? 50 : Math.min(limit, 100);
-  const validOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
+  const validLimit = !Number.isSafeInteger(limit) || limit < 1 ? 50 : Math.min(limit, 100);
+  const validOffset = !Number.isSafeInteger(offset) || offset < 0 ? 0 : offset;
 
   const posts = await findAllPosts(validLimit, validOffset);
   response.status(200).json({
@@ -109,7 +106,7 @@ export const getPostsByAuthor = async (
 ): Promise<void> => {
   const authorId = Number(request.params.authorId);
 
-  if (Number.isNaN(authorId)) {
+  if (!isValidId(authorId)) {
     response.status(400).json({
       resultCode: 1,
       messages: ['Invalid author ID'],
@@ -121,8 +118,8 @@ export const getPostsByAuthor = async (
   const limit = request.query.limit ? Number(request.query.limit) : 50;
   const offset = request.query.offset ? Number(request.query.offset) : 0;
 
-  const validLimit = Number.isNaN(limit) || limit < 1 ? 50 : Math.min(limit, 100);
-  const validOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
+  const validLimit = !Number.isSafeInteger(limit) || limit < 1 ? 50 : Math.min(limit, 100);
+  const validOffset = !Number.isSafeInteger(offset) || offset < 0 ? 0 : offset;
 
   const posts = await findPostsByAuthorId(authorId, validLimit, validOffset);
   response.status(200).json({
@@ -134,7 +131,8 @@ export const getPostsByAuthor = async (
 
 export const updatePostHandler = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
     response.status(401).json({
@@ -148,7 +146,7 @@ export const updatePostHandler = async (
   try {
     const postId = Number(request.params.id);
 
-    if (Number.isNaN(postId)) {
+    if (!isValidId(postId)) {
       response.status(400).json({
         resultCode: 1,
         messages: ['Invalid post ID'],
@@ -176,18 +174,14 @@ export const updatePostHandler = async (
       data: { post: postWithAuthor },
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to update post';
-    response.status(400).json({
-      resultCode: 1,
-      messages: [errorMessage],
-      data: {},
-    });
+    next(error);
   }
 };
 
 export const deletePostHandler = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
     response.status(401).json({
@@ -201,7 +195,7 @@ export const deletePostHandler = async (
   try {
     const postId = Number(request.params.id);
 
-    if (Number.isNaN(postId)) {
+    if (!isValidId(postId)) {
       response.status(400).json({
         resultCode: 1,
         messages: ['Invalid post ID'],
@@ -217,12 +211,7 @@ export const deletePostHandler = async (
       data: {},
     });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to delete post';
-    response.status(400).json({
-      resultCode: 1,
-      messages: [errorMessage],
-      data: {},
-    });
+    next(error);
   }
 };
 

@@ -2,7 +2,6 @@ import { pool } from '../database/connection';
 import { User, UserCreateInput, UserPublic, UserLoginInput, UserListItem } from '../types/user.types';
 import { hashPassword, comparePassword } from '../utils/password.util';
 import { generateToken } from '../utils/jwt.util';
-import { createDefaultProfile } from './profile.service';
 
 const mapRowToUser = (row: Record<string, unknown>): User => {
   return {
@@ -27,11 +26,15 @@ const mapUserToPublic = (user: User): UserPublic => {
 
 export const createUser = async (input: UserCreateInput): Promise<UserPublic> => {
   const passwordHash = await hashPassword(input.password);
-  
   const result = await pool.query(
-    `INSERT INTO users (email, username, password_hash)
-     VALUES ($1, $2, $3)
-     RETURNING id, email, username, password_hash, created_at, updated_at`,
+    `WITH created AS (
+       INSERT INTO users (email, username, password_hash)
+       VALUES ($1, $2, $3)
+       RETURNING id, email, username, password_hash, created_at, updated_at
+     ), profile AS (
+       INSERT INTO profiles (user_id, full_name) SELECT id, username FROM created
+     )
+     SELECT * FROM created`,
     [input.email, input.username, passwordHash]
   );
 
@@ -40,7 +43,6 @@ export const createUser = async (input: UserCreateInput): Promise<UserPublic> =>
   }
 
   const user = mapRowToUser(result.rows[0]);
-  await createDefaultProfile(user.id, user.username);
   return mapUserToPublic(user);
 };
 

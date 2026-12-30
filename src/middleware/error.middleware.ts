@@ -8,17 +8,28 @@ export const errorHandler = (
   _next: NextFunction
 ): void => {
   if (error instanceof ZodError) {
-    const messages: string[] = [];
-    
-    error.errors.forEach((err) => {
-      messages.push(err.message);
-    });
+    const messages = error.issues.map(issue => issue.message);
 
     response.status(400).json({
       resultCode: 1,
       messages,
       data: {},
     });
+    return;
+  }
+
+  if ('type' in error && (error.type === 'entity.parse.failed' || error.type === 'entity.too.large')) {
+    const tooLarge = error.type === 'entity.too.large';
+    response.status(tooLarge ? 413 : 400).json({
+      resultCode: 1,
+      messages: [tooLarge ? 'Request too large' : 'Invalid request body'],
+      data: {},
+    });
+    return;
+  }
+
+  if ('code' in error && error.code === '23503') {
+    response.status(404).json({ resultCode: 1, messages: ['Resource not found'], data: {} });
     return;
   }
 
@@ -42,7 +53,8 @@ export const errorHandler = (
 
   if (
     error.message === 'You do not have permission to update this post' ||
-    error.message === 'You do not have permission to delete this post'
+    error.message === 'You do not have permission to delete this post' ||
+    error.message === 'Follow this person to start a conversation'
   ) {
     response.status(403).json({
       resultCode: 1,
@@ -52,10 +64,12 @@ export const errorHandler = (
     return;
   }
 
-  if (error.message.includes('duplicate key') || error.message.includes('unique constraint')) {
+  if ('code' in error && error.code === '23505') {
     response.status(409).json({
       resultCode: 1,
-      messages: ['Resource already exists'],
+      messages: ['constraint' in error && error.constraint === 'users_username_key'
+        ? 'Username already taken'
+        : 'Resource already exists'],
       data: {},
     });
     return;

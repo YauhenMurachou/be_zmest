@@ -34,8 +34,8 @@ export const getUsers = async (
       ? termParam
       : undefined;
 
-  const safePage = Number.isNaN(page) || page < 1 ? 1 : page;
-  const safeCount = Number.isNaN(count) || count < 1 ? 10 : Math.min(count, 100);
+  const safePage = !Number.isSafeInteger(page) || page < 1 || page > 2147483647 ? 1 : page;
+  const safeCount = !Number.isSafeInteger(count) || count < 1 ? 10 : Math.min(count, 100);
   const friendFilter = parseFriendFilter(friendParam);
 
   const viewerId = request.user ? request.user.userId : null;

@@ -21,7 +21,6 @@ export type PostWithAuthor = Post & {
   author: {
     id: number;
     username: string;
-    email: string;
   };
 };
 

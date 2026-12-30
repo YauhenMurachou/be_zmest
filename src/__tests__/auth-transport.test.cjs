@@ -23,6 +23,10 @@ test('production auth requires HTTPS before parsing credentials', async (t) => {
     const origin = 'http://127.0.0.1:' + server.address().port;
     assert.equal((await fetch(origin + '/health')).status, 200);
 
+    for (const route of ['dialogs', 'users', 'profile/1', 'posts', 'chat/ticket']) {
+      assert.equal((await fetch(origin + '/api/' + route)).status, 403);
+    }
+
     for (const route of ['login', 'register']) {
       for (const scheme of ['http', 'https']) {
         const response = await fetch(origin + '/api/auth/' + route, {

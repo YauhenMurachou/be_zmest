@@ -23,7 +23,6 @@ const mapRowToPostWithAuthor = (row: Record<string, unknown>): PostWithAuthor =>
     author: {
       id: Number(row.author_id),
       username: String(row.author_username),
-      email: String(row.author_email),
     },
   };
 };
@@ -62,7 +61,7 @@ export const findPostByIdWithAuthor = async (id: number): Promise<PostWithAuthor
   const result = await pool.query(
     `SELECT 
        p.id, p.title, p.content, p.author_id, p.created_at, p.updated_at,
-       u.id as author_id, u.username as author_username, u.email as author_email
+       u.username as author_username
      FROM posts p
      JOIN users u ON p.author_id = u.id
      WHERE p.id = $1`,
@@ -80,10 +79,10 @@ export const findAllPosts = async (limit: number = 50, offset: number = 0): Prom
   const result = await pool.query(
     `SELECT 
        p.id, p.title, p.content, p.author_id, p.created_at, p.updated_at,
-       u.id as author_id, u.username as author_username, u.email as author_email
+       u.username as author_username
      FROM posts p
      JOIN users u ON p.author_id = u.id
-     ORDER BY p.created_at DESC
+     ORDER BY p.created_at DESC, p.id DESC
      LIMIT $1 OFFSET $2`,
     [limit, offset]
   );
@@ -95,11 +94,11 @@ export const findPostsByAuthorId = async (authorId: number, limit: number = 50, 
   const result = await pool.query(
     `SELECT 
        p.id, p.title, p.content, p.author_id, p.created_at, p.updated_at,
-       u.id as author_id, u.username as author_username, u.email as author_email
+       u.username as author_username
      FROM posts p
      JOIN users u ON p.author_id = u.id
      WHERE p.author_id = $1
-     ORDER BY p.created_at DESC
+     ORDER BY p.created_at DESC, p.id DESC
      LIMIT $2 OFFSET $3`,
     [authorId, limit, offset]
   );
@@ -138,18 +137,18 @@ export const updatePost = async (id: number, input: PostUpdateInput, authorId: n
     return post;
   }
 
-  values.push(id);
+  values.push(id, authorId);
   const query = `
     UPDATE posts
     SET ${updateFields.join(', ')}
-    WHERE id = $${paramIndex}
+    WHERE id = $${paramIndex} AND author_id = $${paramIndex + 1}
     RETURNING id, title, content, author_id, created_at, updated_at
   `;
 
   const result = await pool.query(query, values);
 
   if (result.rows.length === 0) {
-    throw new Error('Failed to update post');
+    throw new Error('Post not found');
   }
 
   return mapRowToPost(result.rows[0]);
@@ -166,10 +165,10 @@ export const deletePost = async (id: number, authorId: number): Promise<void> =>
     throw new Error('You do not have permission to delete this post');
   }
 
-  const result = await pool.query('DELETE FROM posts WHERE id = $1', [id]);
+  const result = await pool.query('DELETE FROM posts WHERE id = $1 AND author_id = $2', [id, authorId]);
 
   if (result.rowCount === 0) {
-    throw new Error('Failed to delete post');
+    throw new Error('Post not found');
   }
 };
 

@@ -156,7 +156,6 @@ src/
 │   ├── profile.service.ts
 │   └── user.service.ts
 ├── types/                # TypeScript type definitions
-│   ├── database.types.ts
 │   ├── dialog.types.ts
 │   ├── post.types.ts
 │   ├── profile.types.ts

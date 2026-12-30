@@ -1,18 +1,12 @@
-import { Request, Response, NextFunction } from 'express';
-import { ZodSchema, ZodError } from 'zod';
+import { RequestHandler } from 'express';
+import { ZodType } from 'zod';
 
-export const validateBody = (schema: ZodSchema) => {
-  return (request: Request, _response: Response, next: NextFunction): void => {
-    try {
-      schema.parse(request.body);
-      next();
-    } catch (error) {
-      if (error instanceof ZodError) {
-        next(error);
-        return;
-      }
-      next(error);
-    }
-  };
+export const validateBody = (schema: ZodType): RequestHandler => (request, _response, next) => {
+  const result = schema.safeParse(request.body);
+  if (!result.success) {
+    next(result.error);
+    return;
+  }
+  request.body = result.data;
+  next();
 };
-
