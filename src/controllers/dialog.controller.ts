@@ -1,4 +1,5 @@
-import { Response } from 'express';
+import { NextFunction, Response } from 'express';
+import { isValidId } from '../utils/validation.util';
 import { AuthenticatedRequest } from '../types/request.types';
 import {
   getOrCreateDialog,
@@ -33,7 +34,8 @@ const errorResponse = (message: string, data: Record<string, unknown> = {}): { r
 // PUT /api/dialogs/{userId} - Start chat / refresh companion to top
 export const startChat = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const userId = Number(request.params.userId);
@@ -44,7 +46,7 @@ export const startChat = async (
       return;
     }
 
-    if (isNaN(userId) || userId <= 0) {
+    if (!isValidId(userId)) {
       response.status(400).json(errorResponse('Invalid user ID'));
       return;
     }
@@ -61,15 +63,15 @@ export const startChat = async (
       userId: userId,
     }));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to start chat';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // GET /api/dialogs - Get all dialogs
 export const getDialogs = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const currentUserId = request.user?.userId;
@@ -86,15 +88,15 @@ export const getDialogs = async (
       totalCount: result.totalCount,
     }));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to get dialogs';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // GET /api/dialogs/{userId}/messages - Get messages with friend
 export const getDialogMessages = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const userId = Number(request.params.userId);
@@ -107,12 +109,12 @@ export const getDialogMessages = async (
       return;
     }
 
-    if (isNaN(userId) || userId <= 0) {
+    if (!isValidId(userId)) {
       response.status(400).json(errorResponse('Invalid user ID'));
       return;
     }
 
-    if (page < 1 || count < 1) {
+    if (!isValidId(page) || !isValidId(count)) {
       response.status(400).json(errorResponse('Invalid pagination parameters'));
       return;
     }
@@ -124,32 +126,32 @@ export const getDialogMessages = async (
       totalCount: result.totalCount,
     }));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to get messages';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // POST /api/dialogs/{userId}/messages - Send message to friend
 export const sendMessageToUser = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const userId = Number(request.params.userId);
     const currentUserId = request.user?.userId;
-    const { body } = request.body;
+    const body: unknown = request.body?.body;
 
     if (!currentUserId) {
       response.status(401).json(errorResponse('Unauthorized'));
       return;
     }
 
-    if (isNaN(userId) || userId <= 0) {
+    if (!isValidId(userId)) {
       response.status(400).json(errorResponse('Invalid user ID'));
       return;
     }
 
-    if (!body || typeof body !== 'string' || body.trim().length === 0) {
+    if (!body || typeof body !== 'string' || body.trim().length === 0 || body.includes('\0')) {
       response.status(400).json(errorResponse('Message body is required'));
       return;
     }
@@ -174,15 +176,15 @@ export const sendMessageToUser = async (
       addedAt: message.addedAt,
     }));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to send message';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // GET /api/dialogs/messages/{messageId}/viewed - Check if message is viewed
 export const getMessageViewed = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const messageId = Number(request.params.messageId);
@@ -193,7 +195,7 @@ export const getMessageViewed = async (
       return;
     }
 
-    if (isNaN(messageId) || messageId <= 0) {
+    if (!isValidId(messageId)) {
       response.status(400).json(errorResponse('Invalid message ID'));
       return;
     }
@@ -207,15 +209,15 @@ export const getMessageViewed = async (
 
     response.status(200).json(successResponse(result));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to get message status';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // POST /api/dialogs/messages/{messageId}/spam - Mark message as spam
 export const markSpam = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const messageId = Number(request.params.messageId);
@@ -226,7 +228,7 @@ export const markSpam = async (
       return;
     }
 
-    if (isNaN(messageId) || messageId <= 0) {
+    if (!isValidId(messageId)) {
       response.status(400).json(errorResponse('Invalid message ID'));
       return;
     }
@@ -240,15 +242,15 @@ export const markSpam = async (
 
     response.status(200).json(successResponse({}));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to mark message as spam';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // DELETE /api/dialogs/messages/{messageId} - Delete message for yourself
 export const deleteMessageForUser = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const messageId = Number(request.params.messageId);
@@ -259,7 +261,7 @@ export const deleteMessageForUser = async (
       return;
     }
 
-    if (isNaN(messageId) || messageId <= 0) {
+    if (!isValidId(messageId)) {
       response.status(400).json(errorResponse('Invalid message ID'));
       return;
     }
@@ -273,15 +275,15 @@ export const deleteMessageForUser = async (
 
     response.status(200).json(successResponse({}));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to delete message';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // PUT /api/dialogs/messages/{messageId}/restore - Restore deleted/spam message
 export const restoreDeletedMessage = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const messageId = Number(request.params.messageId);
@@ -292,7 +294,7 @@ export const restoreDeletedMessage = async (
       return;
     }
 
-    if (isNaN(messageId) || messageId <= 0) {
+    if (!isValidId(messageId)) {
       response.status(400).json(errorResponse('Invalid message ID'));
       return;
     }
@@ -306,15 +308,15 @@ export const restoreDeletedMessage = async (
 
     response.status(200).json(successResponse({}));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to restore message';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // GET /api/dialogs/{userId}/messages/new?newerThen={date} - Get new messages
 export const getNewDialogMessages = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const userId = Number(request.params.userId);
@@ -326,7 +328,7 @@ export const getNewDialogMessages = async (
       return;
     }
 
-    if (isNaN(userId) || userId <= 0) {
+    if (!isValidId(userId)) {
       response.status(400).json(errorResponse('Invalid user ID'));
       return;
     }
@@ -348,15 +350,15 @@ export const getNewDialogMessages = async (
       items: messages,
     }));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to get new messages';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 
 // GET /api/dialogs/messages/new/count - Get count of new messages
 export const getNewMessagesTotalCount = async (
   request: AuthenticatedRequest,
-  response: Response
+  response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const currentUserId = request.user?.userId;
@@ -372,8 +374,7 @@ export const getNewMessagesTotalCount = async (
       items: counts,
     }));
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'Failed to get new messages count';
-    response.status(400).json(errorResponse(errorMessage));
+    next(error);
   }
 };
 

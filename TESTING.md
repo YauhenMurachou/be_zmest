@@ -120,6 +120,7 @@ curl http://localhost:3000/health
 
 #### 2. Register a User
 ```bash
+# New passwords must have at least 6 characters and fit within 72 UTF-8 bytes.
 curl -X POST http://localhost:3000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
@@ -216,8 +217,7 @@ Response:
       "updatedAt": "2024-01-01T00:00:00.000Z",
       "author": {
         "id": 1,
-        "username": "johndoe",
-        "email": "john@example.com"
+        "username": "johndoe"
       }
     }
   }
@@ -307,6 +307,9 @@ Response:
 
 #### 12. Get Users
 
+Anonymous reads are supported. Include a valid bearer token for follow status
+and friend filters. Invalid authorization now returns 401 or 403.
+
 ```bash
 curl "http://localhost:3000/api/users?page=1&count=10&term="
 ```
@@ -357,6 +360,9 @@ curl -X PUT http://localhost:3000/api/profile/status \
 ```
 
 #### 16. Update Profile
+
+The full name must be 3–100 characters after trimming. The description and about
+fields each allow 25 characters. Contact fields accept strings or null.
 
 ```bash
 curl -X PUT http://localhost:3000/api/profile \
@@ -433,6 +439,10 @@ Response:
 ```
 
 #### 21. Start Chat (Create or Refresh Dialog)
+
+Follow the recipient before starting a conversation or sending the first message.
+Either participant can reply to an existing conversation. Deletion and restoration
+affect only the caller's copy. Only a recipient can mark a message as spam.
 
 ```bash
 curl -X PUT http://localhost:3000/api/dialogs/2 \
@@ -591,6 +601,9 @@ Response:
 ```
 
 #### 28. Restore Deleted/Spam Message
+
+Delete and restore apply only to your copy. Only recipients can mark a message
+as spam or clear that flag by restoring it.
 
 ```bash
 curl -X PUT http://localhost:3000/api/dialogs/messages/2/restore \
@@ -822,8 +835,7 @@ All responses follow the **Operation Result Object** format:
       "updatedAt": "2024-01-01T00:00:00.000Z",
       "author": {
         "id": 1,
-        "username": "johndoe",
-        "email": "john@example.com"
+        "username": "johndoe"
       }
     }
   }

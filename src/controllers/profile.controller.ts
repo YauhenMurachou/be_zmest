@@ -7,9 +7,8 @@ import {
   updateProfilePhotos,
   updateStatus,
 } from '../services/profile.service';
-import { ProfileUpdateInput } from '../types/profile.types';
 import { createAvatar } from '../utils/avatar.util';
-import { usernameSchema } from '../utils/validation.util';
+import { isValidId, profileSchema } from '../utils/validation.util';
 
 export const getProfile = async (
   request: AuthenticatedRequest,
@@ -17,7 +16,7 @@ export const getProfile = async (
 ): Promise<void> => {
   const userId = Number(request.params.userId);
 
-  if (Number.isNaN(userId)) {
+  if (!isValidId(userId)) {
     response.status(400).json({
       resultCode: 1,
       messages: ['Invalid user ID'],
@@ -46,13 +45,13 @@ export const getStatus = async (
 ): Promise<void> => {
   const userId = Number(request.params.userId);
 
-  if (Number.isNaN(userId)) {
+  if (!isValidId(userId)) {
     response.status(400).send('');
     return;
   }
 
   const status = await getStatusByUserId(userId);
-  response.status(200).send(status);
+  response.type('text/plain').status(200).send(status);
 };
 
 export const updateStatusHandler = async (
@@ -68,9 +67,9 @@ export const updateStatusHandler = async (
     return;
   }
 
-  const { status } = request.body as { status?: string };
+  const status: unknown = request.body?.status;
 
-  if (typeof status !== 'string' || status.length > 300) {
+  if (typeof status !== 'string' || status.length > 300 || status.includes('\0')) {
     response.status(400).json({
       resultCode: 1,
       messages: ['Invalid status'],
@@ -102,10 +101,8 @@ export const updateProfileHandler = async (
     return;
   }
 
-  const input = request.body as ProfileUpdateInput;
-
   try {
-    usernameSchema.parse(input.fullName);
+    const input = profileSchema.parse(request.body);
     await updateProfile(request.user.userId, input);
   } catch (error) {
     next(error);

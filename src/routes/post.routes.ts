@@ -1,3 +1,4 @@
+import { asyncHandler } from '../middleware/asyncHandler';
 import { Router } from 'express';
 import {
   createPostHandler,
@@ -14,9 +15,9 @@ import { authenticateToken } from '../middleware/auth.middleware';
 const router = Router();
 
 router.post('/', authenticateToken, validateBody(postCreateSchema), createPostHandler);
-router.get('/', getAllPosts);
-router.get('/author/:authorId', getPostsByAuthor);
-router.get('/:id', getPostById);
+router.get('/', asyncHandler(getAllPosts));
+router.get('/author/:authorId', asyncHandler(getPostsByAuthor));
+router.get('/:id', asyncHandler(getPostById));
 router.put('/:id', authenticateToken, validateBody(postUpdateSchema), updatePostHandler);
 router.delete('/:id', authenticateToken, deletePostHandler);
 

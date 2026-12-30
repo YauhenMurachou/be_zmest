@@ -1,3 +1,4 @@
+import { asyncHandler } from '../middleware/asyncHandler';
 import { RequestHandler, Router } from 'express';
 import multer from 'multer';
 import {
@@ -31,9 +32,9 @@ const receivePhoto: RequestHandler = (request, response, next) => {
   });
 };
 
-router.get('/:userId', getProfile);
-router.get('/status/:userId', getStatus);
-router.put('/status', authenticateToken, updateStatusHandler);
+router.get('/:userId', asyncHandler(getProfile));
+router.get('/status/:userId', asyncHandler(getStatus));
+router.put('/status', authenticateToken, asyncHandler(updateStatusHandler));
 router.put('/', authenticateToken, updateProfileHandler);
 router.put('/photo', authenticateToken, receivePhoto, updatePhotoHandler);
 router.delete('/photo', authenticateToken, updatePhotoHandler);

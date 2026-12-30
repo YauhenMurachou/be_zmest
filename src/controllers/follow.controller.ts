@@ -1,4 +1,5 @@
-import { Response } from 'express';
+import { NextFunction, Response } from 'express';
+import { isValidId } from '../utils/validation.util';
 import { AuthenticatedRequest } from '../types/request.types';
 import { isFollowing, followUser, unfollowUser } from '../services/follow.service';
 
@@ -13,7 +14,7 @@ export const checkFollowing = async (
 
   const userId = Number(request.params.userId);
 
-  if (Number.isNaN(userId)) {
+  if (!isValidId(userId)) {
     response.status(400).send(false);
     return;
   }
@@ -25,6 +26,7 @@ export const checkFollowing = async (
 export const followUserHandler = async (
   request: AuthenticatedRequest,
   response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
     response.status(401).json({
@@ -37,7 +39,7 @@ export const followUserHandler = async (
 
   const userId = Number(request.params.userId);
 
-  if (Number.isNaN(userId)) {
+  if (!isValidId(userId)) {
     response.status(400).json({
       resultCode: 1,
       messages: ['Invalid user ID'],
@@ -47,6 +49,10 @@ export const followUserHandler = async (
   }
 
   try {
+    if (userId === request.user.userId) {
+      response.status(400).json({ resultCode: 1, messages: ['Cannot follow yourself'], data: {} });
+      return;
+    }
     await followUser(request.user.userId, userId);
     response.status(200).json({
       resultCode: 0,
@@ -54,19 +60,14 @@ export const followUserHandler = async (
       data: {},
     });
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to follow user';
-    response.status(400).json({
-      resultCode: 1,
-      messages: [errorMessage],
-      data: {},
-    });
+    next(error);
   }
 };
 
 export const unfollowUserHandler = async (
   request: AuthenticatedRequest,
   response: Response,
+  next: NextFunction,
 ): Promise<void> => {
   if (!request.user) {
     response.status(401).json({
@@ -79,7 +80,7 @@ export const unfollowUserHandler = async (
 
   const userId = Number(request.params.userId);
 
-  if (Number.isNaN(userId)) {
+  if (!isValidId(userId)) {
     response.status(400).json({
       resultCode: 1,
       messages: ['Invalid user ID'],
@@ -96,13 +97,7 @@ export const unfollowUserHandler = async (
       data: {},
     });
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : 'Failed to unfollow user';
-    response.status(400).json({
-      resultCode: 1,
-      messages: [errorMessage],
-      data: {},
-    });
+    next(error);
   }
 };
 

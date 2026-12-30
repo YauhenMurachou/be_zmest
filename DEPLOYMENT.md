@@ -30,8 +30,8 @@ If you set a custom domain, change the Blueprint accordingly.
 [Render terminates TLS](https://render.com/docs/web-services) before forwarding
 requests over HTTP. [Free services cannot receive private network requests](https://render.com/docs/private-network).
 The Blueprint opts into `RENDER_FREE_PROXY=true` only for this topology.
-Express trusts one direct proxy hop on a Render web service. Authentication,
-chat and WebSocket upgrades still require HTTPS. Check that the ingress
+Express trusts one direct proxy hop on a Render web service. All API requests
+and WebSocket upgrades require HTTPS. Check that the ingress
 forwards `X-Forwarded-Proto: https` for both HTTPS and WSS.
 
 Before upgrading the instance or exposing a second path to the listener,
